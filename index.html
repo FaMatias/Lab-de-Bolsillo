@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lab de Bolsillo</title><meta name="theme-color" content="#12202b">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#f3f6f8;--card:#fff;--tx:#12202b;--mut:#587081;--pri:#12202b;--acc:#b0125f;--ok:#0b7a5a;--bad:#c0261e;--bd:#d5dfe5;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0e171e;--card:#17232c;--tx:#e6eef3;--mut:#93a9b6;--pri:#7fc8e8;--acc:#ff6fa8;--ok:#4cd2a6;--bad:#ff8a80;--bd:#2a3b47;--on:#0a1218}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;padding-bottom:90px}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:1.7rem;margin:.2em 0 .6em;letter-spacing:-.02em}h3{margin:.2em 0 .5em}
+.card{background:var(--card);border:1px solid var(--bd);border-left:5px solid var(--acc);border-radius:6px 14px 14px 6px;padding:14px;margin:0 0 12px}
+.m{color:var(--mut);font-size:.9rem}
+.res{font-family:ui-monospace,Consolas,monospace;font-size:.95rem;margin-top:8px;line-height:1.6}
+button,.b2{font:inherit;font-weight:600;min-height:52px;padding:0 18px;border-radius:12px;border:2px solid var(--pri);background:var(--pri);color:var(--on);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;margin:4px 6px 4px 0}
+.b2{background:transparent;color:var(--pri)}.ok{background:var(--ok);border-color:var(--ok);color:var(--on)}.bad{background:var(--bad);border-color:var(--bad);color:var(--on)}
+input,textarea,select{font:inherit;width:100%;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);margin:4px 0 10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+label{display:block;font-size:.9rem;color:var(--mut)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;min-height:62px;border:0;border-radius:0;background:none;color:var(--mut);font-size:.78rem;flex-direction:column;margin:0;padding:0}
+nav button.on{color:var(--acc);box-shadow:inset 0 3px var(--acc)}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-size:.8rem;font-weight:700;background:var(--ok);color:var(--on)}.tag.f{background:var(--bad)}.tag.s{background:var(--mut)}
+.chk{display:flex;gap:12px;align-items:center;padding:8px 0;color:var(--tx);font-size:1rem}.chk input{width:26px;height:26px;margin:0}
+details{margin:4px 0}summary{cursor:pointer;font-weight:600;padding:10px 0}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.card{animation:in .25s}}@keyframes in{from{opacity:0}}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin-bottom:8px}td,th{padding:8px 4px;border-bottom:1px solid var(--bd);text-align:left}tr.best td{font-weight:700;color:var(--ok)}
+</style></head><body>
+<main id="v"></main><nav id="n"></nav>
+<script>
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+let S;try{S=JSON.parse(localStorage.getItem('lb')||'{}')}catch(e){S={}}
+S={m:[],seq:0,box:{},cards:[],checks:{},h:[],j:[],ph:[],...S};
+const save=()=>{try{localStorage.setItem('lb',JSON.stringify(S))}catch(e){}};
+const n=id=>{const v=$('#'+id).value.trim().replace(',','.');return v===''?NaN:parseFloat(v)};
+const f=x=>Number.isFinite(x)?String(+x.toPrecision(5)).replace('.',','):'—';
+const out=(id,h)=>{$('#'+id).innerHTML=h};
+const inp=(id,l,ph)=>`<label>${l}<input id=${id} inputmode=decimal placeholder="${ph||''}"></label>`;
+const V={};let T='c';
+
+/* ---------- CALCULAR ---------- */
+V.c=()=>`<h1>Calcular</h1><p class=m>Herramienta de estudio. Contrasta siempre con el procedimiento oficial del método.</p>
+<div class=card><h3>Dilución (C₁·V₁ = C₂·V₂)</h3><p class=m>Deja vacío el dato que buscas. Usa las mismas unidades a ambos lados.</p><div class=g2>${inp('c1','C₁ (inicial)')}${inp('v1','V₁ (a tomar)')}${inp('c2','C₂ (final)')}${inp('v2','V₂ (final)')}</div><button onclick="dil()">Calcular</button><div class=res id=ro1></div></div>
+<div class=card><h3>Preparar una solución</h3><div class=g2>${inp('mm','Molaridad (mol/L)')}${inp('mv','Volumen (mL)')}${inp('mp','Peso molecular (g/mol)')}${inp('mu','Pureza % (opcional)','100')}</div><button onclick="mas()">Calcular masa</button><div class=res id=ro2></div></div>
+<div class=card><h3>Conversor de unidades</h3><div class=g2>${inp('uv','Valor')}<label>Unidad<select id=uu><option>mg/L</option><option>µg/L</option><option>g/L</option><option value="%">% p/v</option></select></label></div><button onclick="uni()">Convertir</button><div class=res id=ro3></div></div>
+<div class=card><h3>Curva de calibración</h3><p class=m>Una pareja por línea: concentración y absorbancia, separadas por espacio.</p><textarea id=cp rows=5 placeholder="0 0&#10;1 0,2&#10;2 0,4&#10;4 0,8"></textarea>${inp('ca','Absorbancia de la muestra')}<button onclick="cal()">Calcular</button><div class=res id=ro4></div></div>
+<div class=card><h3>Titulación</h3><div class=g2>${inp('tc','Titulante (mol/L)')}${inp('tv','Gastado (mL)')}${inp('tm','Muestra (mL)')}${inp('tr','Relación mol analito/titulante','1')}</div>${inp('tp','Peso molecular del analito (opcional)')}<button onclick="tit()">Calcular</button><div class=res id=ro5></div></div>
+<div class=card><h3>Alcalinidad (mg/L CaCO₃)</h3><div class=g2>${inp('an','Normalidad del ácido (N)')}${inp('av','Ácido gastado (mL)')}</div>${inp('am','Volumen de muestra (mL)')}<button onclick="alc()">Calcular</button><div class=res id=ro6></div></div>`;
+function dil(){const a=[n('c1'),n('v1'),n('c2'),n('v2')];if(a.filter(isNaN).length!=1)return out('ro1','Deja <b>un solo</b> campo vacío.');
+ let [c1,v1,c2,v2]=a;if(isNaN(c1))c1=c2*v2/v1;else if(isNaN(v1))v1=c2*v2/c1;else if(isNaN(c2))c2=c1*v1/v2;else v2=c1*v1/c2;
+ out('ro1',`C₁ ${f(c1)} · V₁ ${f(v1)} · C₂ ${f(c2)} · V₂ ${f(v2)}<br>Toma ${f(v1)} y enrasa hasta ${f(v2)} (diluyente: ${f(v2-v1)}).<br>Con ácidos: siempre ácido sobre agua.`)}
+function mas(){const M=n('mm'),Vv=n('mv'),P=n('mp'),pu=isNaN(n('mu'))?100:n('mu');if([M,Vv,P].some(isNaN))return out('ro2','Completa molaridad, volumen y peso molecular.');
+ out('ro2',`Pesa <b>${f(M*Vv/1000*P/(pu/100))} g</b> y enrasa a ${f(Vv)} mL en matraz aforado.`)}
+function uni(){const v=n('uv');if(isNaN(v))return out('ro3','Introduce un valor.');const m=v*{'µg/L':1e-3,'mg/L':1,'g/L':1e3,'%':1e4}[$('#uu').value];
+ out('ro3',`${f(m*1e3)} µg/L<br>${f(m)} mg/L (≈ ppm en agua)<br>${f(m/1e3)} g/L<br>${f(m/1e4)} % p/v`)}
+function cal(){const P=$('#cp').value.split('\n').map(l=>l.trim().replace(/,/g,'.').split(/[\s;]+/).map(parseFloat)).filter(p=>p.length>=2&&p.every(isFinite));
+ if(P.length<3)return out('ro4','Necesitas al menos 3 patrones.');
+ const N=P.length,X=P.map(p=>p[0]),Y=P.map(p=>p[1]),s=a=>a.reduce((u,v)=>u+v,0),sx=s(X),sy=s(Y),sxx=s(X.map(x=>x*x)),syy=s(Y.map(y=>y*y)),sxy=s(X.map((x,i)=>x*Y[i]));
+ const d=N*sxx-sx*sx;if(!d)return out('ro4','Los patrones no pueden tener todos la misma concentración.');
+ const m=(N*sxy-sx*sy)/d,b=(sy-m*sx)/N,r=(N*sxy-sx*sy)/Math.sqrt(d*(N*syy-sy*sy)),r2=r*r;
+ let h=`y = ${f(m)}·x ${b<0?'−':'+'} ${f(Math.abs(b))}<br>R² = ${r2.toFixed(4).replace('.',',')} ${r2>=.995?'✔':'⚠ revisa los patrones (suele exigirse ≥ 0,995 según el método)'}`;
+ const A=n('ca');if(isFinite(A)){const x=(A-b)/m;h+=`<br>Concentración de la muestra: <b>${f(x)}</b>`+(x<Math.min(...X)||x>Math.max(...X)?'<br>⚠ Fuera del rango de la curva: diluye y repite.':'')}
+ out('ro4',h)}
+function tit(){const C=n('tc'),Vt=n('tv'),Vm=n('tm'),r=isNaN(n('tr'))?1:n('tr'),PM=n('tp');if([C,Vt,Vm].some(isNaN))return out('ro5','Completa titulante, gasto y muestra.');
+ const c=C*Vt*r/Vm;out('ro5',`${f(c)} mol/L`+(isFinite(PM)?`<br>${f(c*PM)} g/L<br>${f(c*PM*1000)} mg/L`:''))}
+function alc(){const N=n('an'),Va=n('av'),Vm=n('am');if([N,Va,Vm].some(isNaN))return out('ro6','Completa los tres datos.');out('ro6',`<b>${f(Va*N*50000/Vm)} mg/L</b> como CaCO₃`)}
+
+/* ---------- MUESTRAS ---------- */
+const UN={'pH':'','Turbidez':'NTU','Conductividad':'µS/cm','Cloro libre':'mg/L','Cloro total':'mg/L','Alcalinidad':'mg/L CaCO₃','Dureza':'mg/L CaCO₃','Aluminio':'mg/L','Amonio':'mg/L','Color':'UC','Temperatura':'°C'};
+V.m=()=>`<h1>Muestras</h1><div class=card><h3>Nuevo registro</h3>
+<label>Tipo<select id=sty><option>Agua cruda</option><option>Agua tratada</option><option>Efluente</option><option>Proceso</option><option>Otra</option></select></label>
+<label>Punto de muestreo<input id=spu placeholder="Ej.: salida filtros"></label>
+<label>Parámetro<input id=spa list=pl onchange="pu()" placeholder="Ej.: pH"></label><datalist id=pl>${Object.keys(UN).map(k=>`<option>${k}`).join('')}</datalist>
+<div class=g2><label>Resultado<input id=sre inputmode=decimal></label><label>Unidad<input id=sun></label><label>Límite mínimo (opc.)<input id=smi inputmode=decimal></label><label>Límite máximo (opc.)<input id=sma inputmode=decimal></label></div>
+<label>Observaciones<input id=sob></label><button onclick="ms()">Guardar muestra</button></div>
+<div class=card><button class=b2 onclick="csv()">Exportar CSV</button> <span class=m>${S.m.length} registros</span></div>`+
+(S.m.length?S.m.slice().reverse().map(r=>`<div class=card><b>${r.id}</b> · ${esc(r.par)} <span class="tag ${r.st=='FUERA'?'f':r.st=='OK'?'':'s'}">${r.st=='FUERA'?'Fuera de rango':r.st=='OK'?'Dentro de rango':'Sin límite'}</span><p class=res>${esc(r.res)} ${esc(r.un)}<br>${esc(r.tipo)} · ${esc(r.pu)||'sin punto'} · ${r.f}${r.ob?'<br>'+esc(r.ob):''}</p><button class=b2 onclick="dm('${r.id}')">Borrar</button></div>`).join(''):'<div class=card><p>Aún no hay muestras. Registra la primera lectura de hoy.</p></div>');
+function pu(){const u=UN[$('#spa').value];if(u!==undefined)$('#sun').value=u}
+function ms(){const r=n('sre'),mi=n('smi'),mx=n('sma'),par=$('#spa').value.trim();if(!par||isNaN(r)){alert('Falta el parámetro o el resultado.');return}
+ let st='SIN';if(isFinite(mi)||isFinite(mx))st=(isFinite(mi)&&r<mi)||(isFinite(mx)&&r>mx)?'FUERA':'OK';
+ S.seq++;S.m.push({id:'M-'+String(S.seq).padStart(3,'0'),tipo:$('#sty').value,pu:$('#spu').value.trim(),par,res:String(r).replace('.',','),un:$('#sun').value.trim(),mi:isFinite(mi)?mi:'',mx:isFinite(mx)?mx:'',st,ob:$('#sob').value.trim(),f:new Date().toLocaleString('es-ES')});save();render()}
+function dm(id){S.m=S.m.filter(r=>r.id!=id);save();render()}
+function csv(){const L=['ID;Fecha;Tipo;Punto;Parámetro;Resultado;Unidad;Mín;Máx;Estado;Observaciones'].concat(S.m.map(r=>[r.id,r.f,r.tipo,r.pu,r.par,r.res,r.un,r.mi,r.mx,r.st,r.ob].map(x=>String(x).replace(/;/g,',')).join(';')));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+L.join('\n')],{type:'text/csv'}));a.download='muestras.csv';a.click()}
+
+/* ---------- ESTUDIO ---------- */
+const BASE=[
+["Exactitud vs precisión","Exactitud: cercanía al valor verdadero. Precisión: cercanía entre medidas repetidas. Puedes ser preciso y no exacto."],
+["¿Qué es un blanco de reactivo?","Ensayo sin analito, con los mismos reactivos, para detectar contaminación o señal de fondo."],
+["¿Para qué sirve una curva de calibración?","Relaciona la señal del equipo (absorbancia) con la concentración de patrones conocidos para calcular muestras."],
+["¿Qué dice la ley de Lambert-Beer?","A = ε·b·c: la absorbancia es proporcional a la concentración, dentro de un rango lineal."],
+["Muestra fuera del rango de la curva","No se extrapola: se diluye la muestra y se repite la lectura."],
+["¿Qué es un patrón primario?","Sustancia muy pura, estable, no higroscópica y de peso molecular alto, con la que se prepara una solución de concentración exacta."],
+["Molaridad vs normalidad","Molaridad: mol de soluto por litro. Normalidad: equivalentes por litro (depende de la reacción)."],
+["¿Qué mide la turbidez?","La luz dispersada por partículas en suspensión. Se expresa en NTU."],
+["¿Qué refleja la conductividad?","La cantidad de iones disueltos. Se expresa en µS/cm y orienta sobre sólidos disueltos."],
+["¿Qué es la alcalinidad?","La capacidad del agua de neutralizar ácidos. Se titula con ácido y se expresa como mg/L de CaCO₃."],
+["¿Qué es la dureza?","Contenido de calcio y magnesio. Suele determinarse por titulación con EDTA."],
+["Calibrar un pH-metro","Con tampones que abarquen el rango de las muestras (por ejemplo 4, 7 y 10), enjuagando el electrodo entre cada uno."],
+["¿Para qué sirve el jar-test?","Para hallar la dosis óptima de coagulante y floculante: mezcla rápida, mezcla lenta y sedimentación."],
+["Cloro residual libre","Se mide por colorimetría (DPD) y conviene hacerlo enseguida porque el cloro se consume."],
+["Tomar una muestra correctamente","Envase limpio, enjuagar con la propia agua, no tocar el interior, rotular al instante y respetar conservación y plazo."],
+["¿Qué es la cadena de custodia?","El registro de quién tomó la muestra, cuándo, dónde y quién la manejó hasta el análisis."],
+["Material volumétrico","Pipeta y matraz aforados son más exactos que un vaso de precipitados. Lee el menisco a la altura de los ojos."],
+["Regla de oro al diluir ácidos","Siempre el ácido sobre el agua, nunca al revés, y con EPP."],
+["¿Qué es la FDS y los pictogramas GHS?","La ficha de datos de seguridad detalla riesgos y primeros auxilios. Los pictogramas GHS los resumen en la etiqueta."],
+["Resultado fuera de especificación","No se descarta ni se 'arregla'. Se avisa, se verifica el equipo y el método, se repite según procedimiento y se registra todo."],
+["¿Cómo funciona una báscula de humedad?","Pesa la muestra, la calienta hasta peso constante y calcula el % perdido (agua y volátiles) sobre la masa inicial."],
+["Humedad: errores típicos","Muestra que absorbe humedad del aire antes de pesar, cantidades muy distintas entre medidas o un plato sucio. Conviene tomar y pesar rápido."],
+["¿Qué es la sobredosis de coagulante?","Pasarse de dosis puede empeorar la turbidez final (restabilización). Por eso se busca el óptimo y no la dosis más alta."],
+["Cifras significativas","No se informa más precisión de la que da el equipo o el método."],
+["Reactivos","Etiquetados con fecha de preparación y caducidad. Un reactivo vencido o sin etiqueta no se usa."]];
+const INT=[0,1,3,7,14];let sh=0,cur=null;
+const all=()=>BASE.concat(S.cards);
+const due=()=>all().map((c,i)=>i).filter(i=>((S.box[i]||{d:0}).d)<=Date.now());
+V.e=()=>{const d=due();let h=`<h1>Estudio</h1><div class=card>`;
+ if(!d.length)h+=`<p>🎉 Sin tarjetas pendientes. Vuelve más tarde.</p>`;
+ else{if(cur===null||!d.includes(cur))cur=rnd(d);const c=all()[cur];
+  h+=`<p class=m>Pendientes: ${d.length} · Caja ${(S.box[cur]||{b:1}).b} de 5</p><h3>${esc(c[0])}</h3>`+(sh?`<p>${esc(c[1])}</p><button class=ok onclick="rv(1)">Lo sabía</button><button class=bad onclick="rv(0)">A repasar</button>`:`<button onclick="sv()">Ver respuesta</button>`)}
+ return h+`</div><div class=card><h3>Crear tarjeta</h3><input id=cq placeholder="Pregunta"><input id=ca2 placeholder="Respuesta"><button class=b2 onclick="ac()">Añadir tarjeta</button></div>`};
+function sv(){sh=1;render()}
+function rv(k){const b=(S.box[cur]||{b:1}).b,x=k?Math.min(5,b+1):1;S.box[cur]={b:x,d:Date.now()+(k?INT[x-1]*864e5:6e5)};sh=0;cur=null;save();render()}
+function ac(){const q=$('#cq').value.trim(),a=$('#ca2').value.trim();if(!q||!a)return;S.cards.push([q,a]);save();render()}
+
+/* ---------- GUÍA ---------- */
+const CL={'Toma de muestra':['Envase limpio y adecuado al parámetro','Enjuagar con la propia muestra','Llenar sin burbujas si el método lo pide','Rotular: punto, fecha, hora, quién','Conservar y respetar el plazo de análisis','Registrar en el cuaderno o en la app'],
+'Calibración de equipo':['Equipo estable y limpio','Patrones o tampones vigentes y etiquetados','Calibrar en el rango de trabajo','Comprobar con un patrón de control','Anotar fecha, patrones y resultado'],
+'Antes de dar un resultado':['Blanco correcto','Lectura dentro del rango de la curva','Duplicado o control razonable','Unidades y cifras significativas','Comparar con el límite o especificación','Si está fuera de rango: avisar y registrar']};
+V.g=()=>{let h='<h1>Guía</h1>';for(const k in CL)h+=`<div class=card><h3>${k}</h3>`+CL[k].map((t,i)=>`<label class=chk><input type=checkbox ${S.checks[k+i]?'checked':''} onchange="ck('${k+i}',this.checked)">${t}</label>`).join('')+`<button class=b2 onclick="rs('${k}')">Reiniciar</button></div>`;
+ return h+`<div class=card><p class=m>Todo se guarda solo en este dispositivo. Herramienta personal de estudio: no es una app oficial ni sustituye al procedimiento de tu laboratorio. No escribas datos confidenciales.</p></div>`};
+function ck(k,v){S.checks[k]=v;save()}
+function rs(k){CL[k].forEach((t,i)=>delete S.checks[k+i]);save();render()}
+
+/* ---------- ENSAYOS ---------- */
+let ES='h';const X={};
+function se(k){ES=k;render()}
+V.x=()=>`<h1>Ensayos</h1><div>${[['h','Humedad'],['j','Jar-test'],['p','Control pH']].map(t=>`<button class="${ES==t[0]?'':'b2'}" onclick="se('${t[0]}')">${t[1]}</button>`).join('')}</div>`+X[ES]();
+
+/* Humedad (báscula de humedad / pérdida por secado) */
+X.h=()=>{const H=S.h,v=H.map(r=>r.p);let st='';
+ if(v.length>1){const mu=v.reduce((a,b)=>a+b,0)/v.length,sd=Math.sqrt(v.reduce((a,b)=>a+(b-mu)**2,0)/(v.length-1));st=`Media ${f(mu)} % · Desv. ${f(sd)} · Mín ${f(Math.min(...v))} · Máx ${f(Math.max(...v))}`}
+ return `<div class=card><h3>Humedad por pérdida de masa</h3><p class=m>La báscula de humedad pesa la muestra, la seca y mide lo perdido. Escribe las masas o el % que indica el equipo. Usa códigos ficticios o propios: no cargues datos reales de producción de ninguna empresa.</p>
+ <label>Muestra o código<input id=hid placeholder="Ej.: práctica-01"></label>
+ <div class=g2>${inp('hm0','Masa inicial (g)')}${inp('hm1','Masa final (g)')}${inp('hp','o % directo del equipo')}${inp('hl','Límite máximo % (opc.)')}</div>
+ <p class=m>Humedad % = (masa inicial − masa final) ÷ masa inicial × 100</p>
+ <button onclick="hs()">Calcular y guardar</button><div class=res id=rh></div></div>
+ <div class=card><h3>Tendencia</h3>${spark()}<p class=res>${st||'Registra al menos 2 medidas para ver la tendencia.'}</p><p class=m>La línea roja es el límite que pusiste en la última medida. Si los puntos suben hacia ella de forma sostenida, avisa antes de pasarte.</p></div>`+
+ H.map((r,i)=>[r,i]).slice(-10).reverse().map(([r,i])=>`<div class=card><b>${esc(r.id)}</b> <span class="tag ${r.l===null?'s':r.p>r.l?'f':''}">${r.l===null?'Sin límite':r.p>r.l?'Sobre el límite':'Dentro del límite'}</span><p class=res>${f(r.p)} %<br>${r.f}</p><button class=b2 onclick="hd(${i})">Borrar</button></div>`).join('')};
+function hs(){let p=n('hp');const a=n('hm0'),b=n('hm1');
+ if(!isFinite(p)){if(!(a>0)||!isFinite(b)||b<0||b>a)return out('rh','Revisa las masas: la inicial debe ser mayor que la final.');p=(a-b)/a*100}
+ const l=isFinite(n('hl'))?n('hl'):null;
+ S.h.push({id:$('#hid').value.trim()||'sin código',p:+p.toFixed(3),l,f:new Date().toLocaleString('es-ES')});save();render();
+ out('rh',`Humedad: <b>${f(p)} %</b>`+(l===null?'':p>l?' ⚠ por encima del límite':' ✔ dentro del límite'))}
+function hd(i){S.h.splice(i,1);save();render()}
+function spark(){const H=S.h.slice(-20);if(H.length<2)return '';const v=H.map(r=>r.p),L=H.map(r=>r.l).filter(x=>x!==null),lim=L.length?L[L.length-1]:null;
+ const al=v.concat(lim===null?[]:[lim]),mn=Math.min(...al),mx=Math.max(...al),sp=(mx-mn)||1,y=x=>90-(x-mn)/sp*80,xx=i=>10+i*(280/(H.length-1));
+ return `<svg viewBox="0 0 300 100" width="100%" role="img" aria-label="Tendencia de humedad"><polyline fill="none" style="stroke:var(--acc);stroke-width:2.5" points="${v.map((p,i)=>xx(i)+','+y(p)).join(' ')}"/>${v.map((p,i)=>`<circle cx="${xx(i)}" cy="${y(p)}" r="3" style="fill:var(--acc)"/>`).join('')}${lim===null?'':`<line x1="10" x2="290" y1="${y(lim)}" y2="${y(lim)}" style="stroke:var(--bad);stroke-dasharray:5 4"/>`}</svg>`}
+
+/* Jar-test */
+const jH=()=>S.j.length?S.j.slice(-8).reverse().map(r=>`<div class=card><b>${esc(r.c)||'Coagulante'}</b> · óptimo ${f(r.d)} mg/L (${f(r.r)} % de remoción)<p class=m>Turbidez inicial ${f(r.ti)} · ${r.f}</p></div>`).join(''):'';
+X.j=()=>{let rows='';for(let i=1;i<=6;i++)rows+=`<div class=g2 style="grid-template-columns:1fr 1fr 1fr"><label>Dosis ${i}<input id=jd${i} inputmode=decimal></label><label>pH<input id=jp${i} inputmode=decimal></label><label>Turb. final<input id=jt${i} inputmode=decimal></label></div>`;
+ return `<div class=card><h3>Jar-test</h3><p class=m>Carga hasta 6 jarras. Dosis en mg/L. Se calcula la remoción de turbidez y la dosis óptima.</p>
+ <label>Coagulante<input id=jc placeholder="Ej.: sulfato de aluminio"></label><div class=g2>${inp('jti','Turbidez inicial (NTU)')}${inp('jo','Objetivo de turbidez (opc.)')}</div>${rows}
+ <button onclick="jt()">Analizar y guardar</button><div class=res id=rj></div></div><div id=jh>${jH()}</div>`};
+function jt(){const ti=n('jti'),ob=n('jo');if(!(ti>0))return out('rj','Indica la turbidez inicial.');
+ const R=[];for(let i=1;i<=6;i++){const d=n('jd'+i),ph=n('jp'+i),tf=n('jt'+i);if(isFinite(d)&&isFinite(tf))R.push({d,ph,tf,r:(ti-tf)/ti*100})}
+ if(R.length<2)return out('rj','Completa al menos 2 jarras (dosis y turbidez final).');
+ R.sort((a,b)=>a.d-b.d);const best=R.reduce((a,b)=>b.r>a.r+1e-9?b:a);
+ let h=`<table><tr><th>Dosis</th><th>pH</th><th>Turb. final</th><th>Remoción</th></tr>${R.map(r=>`<tr class="${r===best?'best':''}"><td>${f(r.d)}</td><td>${f(r.ph)}</td><td>${f(r.tf)}</td><td>${f(r.r)} %</td></tr>`).join('')}</table>Mejor remoción: <b>${f(best.d)} mg/L</b> (${f(best.r)} %).`;
+ if(isFinite(ob)){const k=R.find(x=>x.tf<=ob);h+=k?`<br>Dosis mínima que cumple ${f(ob)} NTU: <b>${f(k.d)} mg/L</b>.`:`<br>Ninguna jarra llega a ${f(ob)} NTU.`}
+ const last=R[R.length-1];if(last.d>best.d&&last.r<best.r-2)h+='<br>⚠ Tras el óptimo la remoción baja: posible sobredosis.';
+ S.j.push({c:$('#jc').value.trim(),ti,d:best.d,r:+best.r.toFixed(1),f:new Date().toLocaleString('es-ES')});save();out('rj',h);$('#jh').innerHTML=jH()}
+
+/* Control de calibración de pH */
+const pHh=()=>S.ph.length?S.ph.slice(-8).reverse().map(r=>`<div class=card><span class="tag ${r.ok?'':'f'}">${r.ok?'Conforme':'Recalibrar'}</span><p class=res>${esc(r.det)}<br>${r.f}</p></div>`).join(''):'';
+X.p=()=>`<div class=card><h3>Control de calibración de pH</h3><p class=m>Después de calibrar, lee tampones frescos como control y anota lo que marca el equipo.</p>
+ <div class=g2>${inp('pb4','Lectura del tampón 4,00')}${inp('pb7','Lectura del tampón 7,00')}${inp('pb10','Lectura del tampón 10,00')}${inp('pt','Tolerancia ±','0,05')}</div>${inp('ps','Pendiente del electrodo % (opc.)')}
+ <p class=m>Pendiente orientativa: 95 a 105 %. La tolerancia exacta la fija tu método o el fabricante.</p>
+ <button onclick="pc()">Evaluar y guardar</button><div class=res id=rp></div></div><div id=phh>${pHh()}</div>`;
+function pc(){const tol=isFinite(n('pt'))?n('pt'):.05,sl=n('ps');let bad=0,cnt=0;const det=[];
+ [[4,'pb4'],[7,'pb7'],[10,'pb10']].forEach(([nm,id])=>{const v=n(id);if(isFinite(v)){cnt++;const d=v-nm;if(Math.abs(d)>tol+1e-9)bad++;det.push(`pH ${nm}: ${f(v)} (${d>0?'+':''}${f(d)})`)}});
+ if(!cnt)return out('rp','Introduce al menos una lectura.');
+ let sOk=true;if(isFinite(sl)){sOk=sl>=95&&sl<=105;det.push('Pendiente '+f(sl)+' %')}
+ const ok=!bad&&sOk;S.ph.push({ok,det:det.join(' · '),f:new Date().toLocaleString('es-ES')});save();
+ out('rp',`<span class="tag ${ok?'':'f'}">${ok?'Equipo conforme':'Recalibrar'}</span><br>${det.join('<br>')}`+(ok?'':'<br>Limpia o cambia el electrodo, usa tampones frescos y vuelve a calibrar.'));$('#phh').innerHTML=pHh()}
+
+/* ---------- NAV ---------- */
+const TABS=[['c','🧮','Calcular'],['m','🧪','Muestras'],['x','🔬','Ensayos'],['e','🧠','Estudio'],['g','📋','Guía']];
+function go(t){T=t;render();scrollTo(0,0)}
+function render(){$('#v').innerHTML=V[T]();$('#n').innerHTML=TABS.map(t=>`<button class="${t[0]==T?'on':''}" onclick="go('${t[0]}')"><span style="font-size:1.4rem">${t[1]}</span>${t[2]}</button>`).join('')}
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
